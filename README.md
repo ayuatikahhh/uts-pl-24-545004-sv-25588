@@ -262,6 +262,27 @@ docker compose ps        # kolom STATUS: healthy / unhealthy
 
 **Batas ukuran log.** Semua service memakai driver `json-file` dengan `max-size: 10m` dan `max-file: 3`, sehingga log satu container paling besar sekitar 30 MB.
 
+- [Pemantauan (Prometheus dan Grafana)](#pemantauan-prometheus-dan-grafana)
+
+## Pemantauan (Prometheus dan Grafana)
+
+Susunan pemantauan ada di `compose.monitoring.yaml` dan dijalankan bersama aplikasi:
+
+```bash
+# isi GRAFANA_PASS di .env terlebih dahulu
+docker compose -f docker-compose.yml -f compose.monitoring.yaml up -d
+```
+
+| Layanan | Alamat | Isi |
+|---|---|---|
+| Prometheus | http://localhost:9090 (`/targets`, `/alerts`) | Menarik dan menyimpan metrik tiap 15 detik |
+| Grafana | http://localhost:3000 (login `admin` + `GRAFANA_PASS`) | Dashboard **Pelacak Magang — Kesehatan Aplikasi** |
+| cAdvisor | internal | CPU dan memori tiap container |
+| node-exporter | internal | CPU dan memori mesin |
+| Backend `/metrics` | http://localhost:8000/metrics | `app_http_requests_total{method,route,status}` |
+
+Konfigurasi: `prometheus.yml` (target), `alerts.yml` (alarm `LayananMati` bila backend tidak bisa ditarik selama 2 menit), `grafana/provisioning/` (data source dan dashboard yang dimuat otomatis). Port 9090, 3000, dan 8000 hanya terbuka untuk `127.0.0.1`.
+
 ## Alur kerja Git
 
 | Branch | Fungsi | Push langsung |

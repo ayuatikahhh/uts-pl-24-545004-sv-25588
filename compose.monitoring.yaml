@@ -1,0 +1,56 @@
+
+# Batas ukuran log (sama seperti docker-compose.yml; anchor tidak bisa lintas file)
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    restart: unless-stopped
+    logging: *default-logging
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prom-data:/prometheus            # riwayat angka tidak hilang saat container diganti
+    ports:
+      - "127.0.0.1:9090:9090"            # hanya bisa dibuka dari laptop sendiri
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    restart: unless-stopped
+    logging: *default-logging
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASS:?isi GRAFANA_PASS di .env}
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  cadvisor:                              # metrik tiap container
+    image: ghcr.io/google/cadvisor:v0.60.5
+    restart: unless-stopped
+    logging: *default-logging
+    privileged: true
+    devices:
+      - /dev/kmsg
+    volumes:
+      - /:/rootfs:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro   # jalur ke Docker 
+      - /run/containerd/containerd.sock:/run/containerd/containerd.sock:ro   # Docker 29 menyimpan container lewat containerd
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+
+  node-exporter:                         # metrik mesinnya
+    image: prom/node-exporter:v1.8.1
+    restart: unless-stopped
+    logging: *default-logging
+
+volumes:
+  prom-data:
+  grafana-data:
