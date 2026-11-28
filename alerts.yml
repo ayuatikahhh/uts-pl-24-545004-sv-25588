@@ -1,0 +1,11 @@
+groups:
+  - name: aplikasi
+    rules:
+      - alert: LayananMati
+        expr: up{job="aplikasi"} == 0
+        for: 2m
+        labels:
+          severity: kritis
+        annotations:
+          summary: "Backend tidak bisa ditarik Prometheus selama 2 menit"
+          action: "Jalankan 'docker compose ps backend', lalu 'docker compose logs --tail 50 backend' untuk melihat sebabnya"

@@ -72,7 +72,7 @@ services:
       - -c
       - php artisan migrate --force && php artisan db:seed --force && exec php artisan serve --host=0.0.0.0 --port=8000 --no-reload
     ports:
-      - "${BACKEND_PORT:-8000}:8000"
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"   
     healthcheck:
       # /health memeriksa basis data dan cache; 503 membuat wget gagal (exit 1)
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8000/health >/dev/null || exit 1"]
