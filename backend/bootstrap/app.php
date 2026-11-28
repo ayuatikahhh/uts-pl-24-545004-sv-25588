@@ -28,6 +28,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Paling depan: semua log selama satu request membawa request_id yang sama.
         $middleware->prepend(\App\Http\Middleware\AddRequestContext::class);
 
+        $middleware->append(\App\Http\Middleware\RecordHttpMetrics::class);
+
         $middleware->api(prepend: [
             \App\Http\Middleware\ForceJsonResponse::class,
         ]);
