@@ -1,0 +1,22 @@
+# Daftar sumber angka yang ditarik Prometheus.
+global:
+  scrape_interval: 15s       # seberapa sering ditarik
+  evaluation_interval: 15s   # seberapa sering aturan alarm dicek
+
+scrape_configs:
+  - job_name: 'prometheus'          # Prometheus memantau dirinya sendiri
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: 'container'           # CPU dan memori tiap container
+    static_configs:
+      - targets: ['cadvisor:8080']
+
+  - job_name: 'server'              # CPU, memori, disk mesin (VM Docker Desktop)
+    static_configs:
+      - targets: ['node-exporter:9100']
+
+  - job_name: 'aplikasi'            # jumlah permintaan dari Laravel
+    metrics_path: /metrics
+    static_configs:
+      - targets: ['backend:8000']
