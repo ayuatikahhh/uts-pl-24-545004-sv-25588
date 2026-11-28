@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\ApplicationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Application extends Model
 {
@@ -36,4 +37,11 @@ class Application extends Model
             'deadline' => 'date:Y-m-d',
         ];
     }
+
+
+    public function interviews(): HasMany
+    {
+        return $this->hasMany(Interview::class);
+    }
+    
 }
