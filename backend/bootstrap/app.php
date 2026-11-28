@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\MetricsController;
 use App\Support\FailureReason;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
@@ -22,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
             // sebelum sempat diperiksa. Di sini tidak ada middleware yang menyentuh
             // basis data, jadi balasannya tetap 503 yang jujur.
             Route::get('/health', HealthController::class);
+            Route::get('/metrics', MetricsController::class);
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
