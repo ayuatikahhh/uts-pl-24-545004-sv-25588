@@ -15,6 +15,16 @@ const errors = ref({})
 const formError = ref('')
 const form = reactive({ company: '', position: '', status: 'applied', deadline: '' })
 
+// ---------- Jadwal wawancara ----------
+const showSchedule = ref(false)
+const scheduleApp = ref(null)
+const interviews = ref([])
+const scheduleLoading = ref(false)
+const scheduleSaving = ref(false)
+const scheduleErrors = ref({})
+const scheduleError = ref('')
+const scheduleForm = reactive({ scheduled_at: '', note: '' })
+
 // API mengirim tanggal Y-m-d; tampilan memakai dd-mm-yyyy. Kosong ditampilkan "-".
 function formatDate(value) {
   if (!value) return '-'
@@ -116,6 +126,87 @@ async function remove(item) {
   }
 }
 
+
+// API memakai "YYYY-MM-DD HH:MM"; tampilan memakai "dd-mm-yyyy HH:MM".
+function formatDateTime(value) {
+  const [date, time] = String(value).split(' ')
+  return `${formatDate(date)} ${time}`
+}
+
+async function loadInterviews() {
+  scheduleLoading.value = true
+  try {
+    const { data } = await api.get(`/applications/${scheduleApp.value.id}/interviews`)
+    interviews.value = data.data
+  } catch (e) {
+    if (e.response?.status === 404) {
+      closeSchedule()
+      notice.value = 'Data tidak ditemukan.'
+      await load()
+    } else if (e.response?.status !== 401) {
+      scheduleError.value = 'Tidak dapat terhubung ke server. Coba lagi.'
+    }
+  } finally {
+    scheduleLoading.value = false
+  }
+}
+
+function openSchedule(item) {
+  scheduleApp.value = item
+  interviews.value = []
+  Object.assign(scheduleForm, { scheduled_at: '', note: '' })
+  scheduleErrors.value = {}
+  scheduleError.value = ''
+  showSchedule.value = true
+  loadInterviews()
+}
+
+function closeSchedule() {
+  showSchedule.value = false
+}
+
+async function addInterview() {
+  scheduleErrors.value = {}
+  scheduleError.value = ''
+  scheduleSaving.value = true
+  try {
+    // input datetime-local menghasilkan "YYYY-MM-DDTHH:MM"; API meminta spasi, bukan "T"
+    await api.post(`/applications/${scheduleApp.value.id}/interviews`, {
+      scheduled_at: scheduleForm.scheduled_at.replace('T', ' '),
+      note: scheduleForm.note || null,
+    })
+    Object.assign(scheduleForm, { scheduled_at: '', note: '' })
+    await loadInterviews()
+  } catch (e) {
+    const status = e.response?.status
+    if (status === 422) {
+      scheduleErrors.value = e.response.data.errors || {}
+    } else if (status === 404) {
+      closeSchedule()
+      notice.value = 'Data tidak ditemukan.'
+      await load()
+    } else if (status !== 401) {
+      scheduleError.value = 'Tidak dapat terhubung ke server. Coba lagi.'
+    }
+  } finally {
+    scheduleSaving.value = false
+  }
+}
+
+async function removeInterview(interview) {
+  if (!confirm('Hapus jadwal ini?')) return
+  scheduleError.value = ''
+  try {
+    await api.delete(`/interviews/${interview.id}`)
+  } catch (e) {
+    if (e.response?.status !== 404 && e.response?.status !== 401) {
+      scheduleError.value = 'Tidak dapat terhubung ke server. Coba lagi.'
+      return
+    }
+  }
+  await loadInterviews()
+}
+
 async function logout() {
   try {
     await api.post('/logout')
@@ -177,6 +268,9 @@ onMounted(load)
             <td data-label="Deadline" style="color: var(--text-muted);">{{ formatDate(item.deadline) }}</td>
             <td data-label="Aksi" style="text-align: right;">
               <div class="gap-2" style="justify-content: flex-end;">
+                <button class="btn-icon" title="Jadwal wawancara" @click="openSchedule(item)">
+                  <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"></path></svg>
+                </button>
                 <button class="btn-icon" title="Ubah" @click="openEdit(item)">
                   <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"></path></svg>
                 </button>
@@ -227,6 +321,54 @@ onMounted(load)
       </form>
     </div>
   </div>
+
+  <!-- Modal Jadwal Wawancara -->
+  <div class="modal-overlay" :class="{ active: showSchedule }">
+    <div class="modal-content">
+      <h2>Jadwal Wawancara</h2>
+      <p v-if="scheduleApp" style="margin: 4px 0 24px;">{{ scheduleApp.company }} · {{ scheduleApp.position }}</p>
+
+      <div v-if="scheduleLoading" class="schedule-empty">Memuat jadwal...</div>
+      <div v-else-if="interviews.length === 0" class="schedule-empty">Belum ada jadwal.</div>
+      <ul v-else class="schedule-list">
+        <li v-for="interview in interviews" :key="interview.id">
+          <div>
+            <strong>{{ formatDateTime(interview.scheduled_at) }}</strong>
+            <span v-if="interview.note" class="schedule-note">{{ interview.note }}</span>
+          </div>
+          <button class="btn-icon danger" title="Hapus jadwal" @click="removeInterview(interview)">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+          </button>
+        </li>
+      </ul>
+
+      <form v-if="scheduleApp && scheduleApp.status === 'interview'" style="margin-top: 24px;" @submit.prevent="addInterview">
+        <div class="form-group">
+          <label>Waktu</label>
+          <input v-model="scheduleForm.scheduled_at" type="datetime-local" class="form-control" required>
+          <div v-if="scheduleErrors.scheduled_at" class="error-message">{{ scheduleErrors.scheduled_at[0] }}</div>
+        </div>
+        <div class="form-group">
+          <label>Catatan (Opsional)</label>
+          <input v-model="scheduleForm.note" type="text" class="form-control" placeholder="Contoh: Wawancara HR via Zoom">
+          <div v-if="scheduleErrors.note" class="error-message">{{ scheduleErrors.note[0] }}</div>
+        </div>
+        <div v-if="scheduleErrors.application" class="error-message">{{ scheduleErrors.application[0] }}</div>
+        <div v-if="scheduleError" class="error-message">{{ scheduleError }}</div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" @click="closeSchedule">Tutup</button>
+          <button type="submit" class="btn btn-primary" :disabled="scheduleSaving">Tambah Jadwal</button>
+        </div>
+      </form>
+      <template v-else>
+        <p style="margin-top: 24px;">Ubah status lamaran menjadi Interview untuk menambah jadwal.</p>
+        <div v-if="scheduleError" class="error-message">{{ scheduleError }}</div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" @click="closeSchedule">Tutup</button>
+        </div>
+      </template>
+    </div>
+  </div>
 </template>
 
 <style scoped>
@@ -271,6 +413,12 @@ tr:last-child td { border-bottom: none; }
 /* Pesan error: gaya yang sama dengan halaman Login (tanpa display: none) */
 .error-message { color: var(--danger); font-size: 0.85rem; margin-top: 4px; font-weight: 500; }
 .btn:disabled { opacity: 0.7; cursor: not-allowed; }
+
+/* Jadwal wawancara */
+.schedule-empty { color: var(--text-muted); font-size: 0.95rem; }
+.schedule-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.schedule-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius); }
+.schedule-note { display: block; color: var(--text-muted); font-size: 0.85rem; margin-top: 2px; }
 
 /* Responsif (tambahan di luar desain): di layar sempit tabel menjadi kartu per lamaran */
 @media (max-width: 640px) {
