@@ -47,6 +47,7 @@ Lamaran magang sering tersebar di catatan, chat, dan email. Akibatnya deadline t
 - Daftar, tambah, ubah, dan hapus data lamaran.
 - Validasi input dan kode status HTTP yang konsisten (200, 201, 401, 404, 422).
 - Data lamaran dibagi untuk semua pengguna yang login.
+- Jadwal wawancara untuk lamaran berstatus interview (maksimal 3 per lamaran).
 
 Di luar cakupan: registrasi, reset password, peran pengguna, data per-user, unggah CV, notifikasi email, pencarian, dan pagination.
 
@@ -200,6 +201,9 @@ Semua endpoint kecuali login memerlukan header `Authorization: Bearer <token>`. 
 | GET | `/api/applications/{id}` | Detail lamaran | 401, 404 |
 | PUT | `/api/applications/{id}` | Ubah lamaran | 401, 404, 422 |
 | DELETE | `/api/applications/{id}` | Hapus lamaran | 401, 404 |
+| GET | `/api/applications/{id}/interviews` | Daftar jadwal wawancara sebuah lamaran | 401, 404 |
+| POST | `/api/applications/{id}/interviews` | Tambah jadwal (201) | 401, 404, 422 |
+| DELETE | `/api/interviews/{id}` | Hapus jadwal | 401, 404 |
 
 Data lamaran:
 
@@ -209,6 +213,13 @@ Data lamaran:
 | `position` | teks | wajib |
 | `status` | enum | opsional (default `applied`): `applied`, `interview` |
 | `deadline` | tanggal | opsional, format `Y-m-d` |
+
+Data jadwal wawancara:
+
+| Field | Tipe | Aturan |
+|---|---|---|
+| `scheduled_at` | waktu | wajib, format `Y-m-d H:i`, tidak boleh ganda pada lamaran yang sama |
+| `note` | teks | opsional, maksimal 255 karakter |
 
 ## Pengujian
 
