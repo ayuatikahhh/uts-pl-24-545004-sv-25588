@@ -72,8 +72,8 @@ services:
       - sh
       - -c
       - php artisan migrate --force && php artisan db:seed --force && exec php artisan serve --host=0.0.0.0 --port=8000 --no-reload
-    ports:
-      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"   
+    # Tanpa ports: backend hanya dijangkau Nginx (frontend) dan Prometheus
+    # lewat jaringan internal Compose, jadi /metrics dan /health tidak terbuka ke laptop.
     healthcheck:
       # /health memeriksa basis data dan cache; 503 membuat wget gagal (exit 1)
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8000/health >/dev/null || exit 1"]
@@ -90,8 +90,9 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+    # Satu-satunya pintu masuk aplikasi. Diikat ke 127.0.0.1: hanya bisa dibuka dari laptop ini.
     ports:
-      - "${FRONTEND_PORT:-8080}:8080"
+      - "127.0.0.1:${FRONTEND_PORT:-8080}:8080"
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/ >/dev/null || exit 1"]
       interval: 5s
