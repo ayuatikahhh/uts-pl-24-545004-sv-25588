@@ -5,16 +5,14 @@ namespace Database\Seeders;
 use App\Models\Application;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // Akun demo. updateOrCreate: aman dijalankan berulang (tidak menggandakan akun).
-        User::updateOrCreate(
-            ['email' => 'demo@example.com'],
-            ['name' => 'Demo User', 'password' => 'password'],
-        );
+        $this->seedDemoAccount();
 
         // Lamaran contoh, hanya bila tabel masih kosong. Datanya tetap (tanpa Faker)
         // karena Faker adalah paket dev yang tidak ada di image produksi.
@@ -29,5 +27,30 @@ class DatabaseSeeder extends Seeder
                 Application::create($sample);
             }
         }
+    }
+
+    /**
+     * Akun demo. Sandinya dibaca dari DEMO_PASSWORD di .env.
+     *
+     * Jika nilai di .env diganti, sandi akun ikut diganti dan semua token lama
+     * dicabut, sehingga sandi yang bocor langsung tidak berlaku. Jika nilainya
+     * sama, akun dibiarkan agar token yang sedang dipakai tidak ikut dicabut.
+     */
+    private function seedDemoAccount(): void
+    {
+        $password = config('demo.password');
+
+        if (blank($password)) {
+            throw new RuntimeException('DEMO_PASSWORD belum diisi di .env.');
+        }
+
+        $user = User::firstOrNew(['email' => 'demo@example.com']);
+
+        if ($user->exists && Hash::check($password, $user->password)) {
+            return;
+        }
+
+        $user->fill(['name' => 'Demo User', 'password' => $password])->save();
+        $user->tokens()->delete();
     }
 }
