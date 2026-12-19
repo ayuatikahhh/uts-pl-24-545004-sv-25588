@@ -15,8 +15,8 @@ services:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./alerts.yml:/etc/prometheus/alerts.yml:ro
       - prom-data:/prometheus            # riwayat angka tidak hilang saat container diganti
-    ports:
-      - "127.0.0.1:9090:9090"            # hanya bisa dibuka dari laptop sendiri
+    # Tanpa ports: Prometheus tidak punya login, jadi tidak dibuka sama sekali.
+    # Grafana membacanya lewat jaringan internal (http://prometheus:9090).
 
   grafana:
     image: grafana/grafana:11.1.0
@@ -29,6 +29,7 @@ services:
     volumes:
       - grafana-data:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    # Dashboard dibuka dari browser; diikat ke 127.0.0.1 dan dijaga password admin.
     ports:
       - "127.0.0.1:3000:3000"
 

@@ -142,7 +142,6 @@ Variabel di `.env` (dibaca oleh Docker Compose; berkas ini tidak ikut di-commit)
 | `DB_DATABASE`, `DB_USERNAME` | Nama database dan pengguna MySQL |
 | `DB_PASSWORD`, `DB_ROOT_PASSWORD` | Sandi pengguna dan root MySQL (isi sendiri, wajib) |
 | `DEMO_PASSWORD` | Sandi akun demo `demo@example.com` (isi sendiri, wajib) |
-| `BACKEND_PORT` | Port backend di laptop (bawaan `8000`) |
 | `FRONTEND_PORT` | Port frontend di laptop (bawaan `8080`) |
 
 Setelah ketiga container berstatus `healthy`:
@@ -150,7 +149,7 @@ Setelah ketiga container berstatus `healthy`:
 | Layanan | Alamat |
 |---|---|
 | Frontend | http://localhost:8080 (atau nilai `FRONTEND_PORT`) |
-| Backend API | http://localhost:8000/api (atau nilai `BACKEND_PORT`) |
+| Backend API | http://localhost:8080/api (diteruskan Nginx ke backend) |
 
 Akun login `demo@example.com` dibuat otomatis oleh seeder saat backend start, dengan sandi dari `DEMO_PASSWORD`. Untuk mengganti sandi, ubah nilai itu di `.env` lalu jalankan `docker compose up -d backend`. Sandi lama langsung ditolak dan semua token lama dicabut.
 
@@ -192,7 +191,7 @@ Buka http://localhost:5173. Saat pengembangan, Vite meneruskan `/api` ke backend
 
 ## Ringkasan API
 
-Semua endpoint kecuali login memerlukan header `Authorization: Bearer <token>`. Saat menguji dengan Postman, sertakan header `Accept: application/json`. Koleksi Postman ada di `docs/postman/`.
+Semua endpoint kecuali login memerlukan header `Authorization: Bearer <token>`. Saat menguji dengan Postman, sertakan header `Accept: application/json`. Koleksi Postman ada di `docs/postman/`. Saat memakai Docker Compose, isi `baseUrl` dengan `http://localhost:8080/api`, karena backend tidak lagi membuka port sendiri.
 
 | Method | Endpoint | Keterangan | Respons gagal |
 |---|---|---|---|
@@ -269,7 +268,7 @@ docker compose logs backend --no-log-prefix | grep '"level_name"' | jq .
 **Health check.** `GET /health` memeriksa basis data (query) dan cache Redis (tulis dan baca), lalu membalas `200` jika sehat atau `503` dengan bagian yang bermasalah. Healthcheck container backend memakai endpoint ini (interval 10 detik, timeout 5 detik, 3 kali percobaan, masa tenggang 30 detik).
 
 ```bash
-curl -s http://localhost:8000/health | jq .
+docker compose exec backend wget -qO- http://127.0.0.1:8000/health | jq .
 docker compose ps        # kolom STATUS: healthy / unhealthy
 ```
 
@@ -288,13 +287,13 @@ docker compose -f docker-compose.yml -f compose.monitoring.yaml up -d
 
 | Layanan | Alamat | Isi |
 |---|---|---|
-| Prometheus | http://localhost:9090 (`/targets`, `/alerts`) | Menarik dan menyimpan metrik tiap 15 detik |
+| Prometheus | internal (dilihat lewat Grafana: **Explore** dan **Alerting → Alert rules**) | Menarik dan menyimpan metrik tiap 15 detik |
 | Grafana | http://localhost:3000 (login `admin` + `GRAFANA_PASS`) | Dashboard **Pelacak Magang — Kesehatan Aplikasi** |
 | cAdvisor | internal | CPU dan memori tiap container |
 | node-exporter | internal | CPU dan memori mesin |
-| Backend `/metrics` | http://localhost:8000/metrics | `app_http_requests_total{method,route,status}` |
+| Backend `/metrics` | internal (`http://backend:8000/metrics`) | `app_http_requests_total{method,route,status}` |
 
-Konfigurasi: `prometheus.yml` (target), `alerts.yml` (alarm `LayananMati` bila backend tidak bisa ditarik selama 2 menit), `grafana/provisioning/` (data source dan dashboard yang dimuat otomatis). Port 9090, 3000, dan 8000 hanya terbuka untuk `127.0.0.1`.
+Konfigurasi: `prometheus.yml` (target), `alerts.yml` (alarm `LayananMati` bila backend tidak bisa ditarik selama 2 menit), `grafana/provisioning/` (data source dan dashboard yang dimuat otomatis). Dari laptop hanya Grafana (`127.0.0.1:3000`) yang bisa dibuka. Prometheus tidak punya login, jadi tidak membuka port; isinya dilihat lewat Grafana, atau dengan `docker compose exec prometheus wget -qO- http://localhost:9090/api/v1/targets`.
 
 ## Alur kerja Git
 
@@ -319,12 +318,15 @@ Aturan:
 - Image Docker tidak memuat rahasia; konfigurasi disuntikkan saat container dijalankan.
 - Sandi akun demo dibaca dari `DEMO_PASSWORD`, bukan ditulis di kode. Sandi lama yang pernah tertulis di seeder masih terlihat di riwayat Git, tetapi sudah diganti dan tidak berlaku lagi.
 - Pipeline CI membuat sandi demo acak untuk setiap run.
+- Container backend berjalan sebagai `www-data` dan frontend sebagai `nginx`, bukan `root`. Versi image dasar dikunci sampai patch.
+- Workflow `.github/workflows/trivy.yml` memindai kedua image dan Dockerfile setiap push dan setiap Senin (hanya CRITICAL dan HIGH yang sudah punya tambalan).
+- Dari laptop hanya frontend dan Grafana yang terbuka, keduanya diikat ke `127.0.0.1`.
 
 ## Pemecahan masalah
 
 | Gejala | Penyebab dan solusi |
 |---|---|
-| `port is already allocated` | Port di laptop dipakai aplikasi lain. Ubah `FRONTEND_PORT` atau `BACKEND_PORT` di `.env`, lalu jalankan ulang `docker compose up -d --wait`. |
+| `port is already allocated` | Port di laptop dipakai aplikasi lain. Ubah `FRONTEND_PORT` di `.env`, lalu jalankan ulang `docker compose up -d --wait`. |
 | `required variable ... is missing` | Variabel di `.env` belum diisi (`APP_KEY`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `DEMO_PASSWORD`). |
 | Backend `unhealthy` atau berulang restart | Lihat `docker compose logs backend`. Penyebab umum: `APP_KEY` kosong atau database belum siap. |
 | `Access denied` dari MySQL setelah mengganti `DB_PASSWORD` | Sandi MySQL hanya dibaca saat volume dibuat pertama kali. Kembalikan sandi lama, atau hapus volume dengan `docker compose down -v` (data hilang). |
