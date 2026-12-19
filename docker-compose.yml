@@ -67,6 +67,7 @@ services:
       DB_DATABASE: ${DB_DATABASE:?isi DB_DATABASE di .env}
       DB_USERNAME: ${DB_USERNAME:?isi DB_USERNAME di .env}
       DB_PASSWORD: ${DB_PASSWORD:?isi DB_PASSWORD di .env}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?isi DEMO_PASSWORD di .env}
     command:
       - sh
       - -c
