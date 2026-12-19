@@ -1,15 +1,38 @@
+# Riwayat Git dan rahasia: tidak boleh ada di image
 .git
 .gitignore
+.gitattributes
 .env
 .env.*
+
+# Dependensi dipasang ulang oleh composer di dalam image
 vendor
 node_modules
+
+# Berkas pengujian: tidak dipakai saat produksi
 tests
+phpunit.xml
 .phpunit.cache
+.phpunit.result.cache
+
+# Isi runtime lokal (foldernya tetap ikut, isinya tidak)
 storage/logs/*
 storage/framework/cache/*
 storage/framework/sessions/*
 storage/framework/views/*
+storage/framework/testing/*
 bootstrap/cache/*.php
+*.log
+
+# Editor, OS, dan alat AI
+.editorconfig
+.idea
+.vscode
+.DS_Store
+.claude
+CLAUDE.md
+AGENTS.md
+
+# Berkas build itu sendiri
 Dockerfile
 .dockerignore
