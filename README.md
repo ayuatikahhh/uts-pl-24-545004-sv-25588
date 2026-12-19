@@ -128,6 +128,7 @@ Prasyarat: Docker Desktop (Compose sudah termasuk).
 ```bash
 cp .env.example .env
 echo "base64:$(openssl rand -base64 32)"   # tempel hasilnya ke APP_KEY di .env
+openssl rand -base64 18                     # tempel hasilnya ke DEMO_PASSWORD di .env
 # isi juga DB_PASSWORD dan DB_ROOT_PASSWORD di .env
 docker compose up -d --build --wait
 docker compose ps
@@ -140,6 +141,7 @@ Variabel di `.env` (dibaca oleh Docker Compose; berkas ini tidak ikut di-commit)
 | `APP_KEY` | Kunci aplikasi Laravel (wajib; hasil perintah `echo` di atas) |
 | `DB_DATABASE`, `DB_USERNAME` | Nama database dan pengguna MySQL |
 | `DB_PASSWORD`, `DB_ROOT_PASSWORD` | Sandi pengguna dan root MySQL (isi sendiri, wajib) |
+| `DEMO_PASSWORD` | Sandi akun demo `demo@example.com` (isi sendiri, wajib) |
 | `BACKEND_PORT` | Port backend di laptop (bawaan `8000`) |
 | `FRONTEND_PORT` | Port frontend di laptop (bawaan `8080`) |
 
@@ -150,7 +152,7 @@ Setelah ketiga container berstatus `healthy`:
 | Frontend | http://localhost:8080 (atau nilai `FRONTEND_PORT`) |
 | Backend API | http://localhost:8000/api (atau nilai `BACKEND_PORT`) |
 
-Akun login dibuat otomatis oleh seeder saat backend start (lihat `backend/database/seeders/DatabaseSeeder.php`). Akun ini hanya untuk demo, dan kredensialnya dicantumkan di laporan, bukan di repository.
+Akun login `demo@example.com` dibuat otomatis oleh seeder saat backend start, dengan sandi dari `DEMO_PASSWORD`. Untuk mengganti sandi, ubah nilai itu di `.env` lalu jalankan `docker compose up -d backend`. Sandi lama langsung ditolak dan semua token lama dicabut.
 
 Menghentikan:
 
@@ -175,7 +177,7 @@ php artisan migrate --seed
 php artisan serve
 ```
 
-Sesuaikan `DB_USERNAME` dan `DB_PASSWORD` di `backend/.env` dengan MySQL-mu. API berjalan di http://localhost:8000/api.
+Sesuaikan `DB_USERNAME` dan `DB_PASSWORD` di `backend/.env` dengan MySQL-mu, dan isi `DEMO_PASSWORD` sebelum `migrate --seed`. API berjalan di http://localhost:8000/api.
 
 Frontend (terminal lain):
 
@@ -315,14 +317,15 @@ Aturan:
 - `.env.example` hanya berisi nama variabel dan nilai contoh.
 - Nilai rahasia pipeline disimpan di GitHub Secrets.
 - Image Docker tidak memuat rahasia; konfigurasi disuntikkan saat container dijalankan.
-- Password akun seeder hanya untuk demo dan tidak dipakai di tempat lain.
+- Sandi akun demo dibaca dari `DEMO_PASSWORD`, bukan ditulis di kode. Sandi lama yang pernah tertulis di seeder masih terlihat di riwayat Git, tetapi sudah diganti dan tidak berlaku lagi.
+- Pipeline CI membuat sandi demo acak untuk setiap run.
 
 ## Pemecahan masalah
 
 | Gejala | Penyebab dan solusi |
 |---|---|
 | `port is already allocated` | Port di laptop dipakai aplikasi lain. Ubah `FRONTEND_PORT` atau `BACKEND_PORT` di `.env`, lalu jalankan ulang `docker compose up -d --wait`. |
-| `required variable ... is missing` | Variabel di `.env` belum diisi (`APP_KEY`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`). |
+| `required variable ... is missing` | Variabel di `.env` belum diisi (`APP_KEY`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `DEMO_PASSWORD`). |
 | Backend `unhealthy` atau berulang restart | Lihat `docker compose logs backend`. Penyebab umum: `APP_KEY` kosong atau database belum siap. |
 | `Access denied` dari MySQL setelah mengganti `DB_PASSWORD` | Sandi MySQL hanya dibaca saat volume dibuat pertama kali. Kembalikan sandi lama, atau hapus volume dengan `docker compose down -v` (data hilang). |
 | Halaman `/login` menampilkan 404 setelah di-refresh | Konfigurasi Nginx (`try_files`) belum terpakai; bangun ulang dengan `--build`. |
