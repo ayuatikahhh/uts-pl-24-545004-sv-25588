@@ -1,0 +1,49 @@
+name: Trivy
+
+# Berjalan setiap push, dan setiap Senin walaupun tidak ada perubahan kode:
+# celah baru terus diumumkan untuk paket yang sudah ada di dalam image.
+on:
+  push:
+  schedule:
+    - cron: '0 1 * * 1'          # Senin 01:00 UTC = 08:00 WIB
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: image (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build image
+        run: docker build -t pelacak-${{ matrix.service }}:scan ${{ matrix.service }}
+      # Dikunci ke commit SHA, bukan tag: tag trivy-action pernah diganti isinya
+      # oleh penyerang (CVE-2026-33634), sedangkan SHA tidak bisa diubah.
+      - name: Scan image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.76.2
+          image-ref: pelacak-${{ matrix.service }}:scan
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true    # celah tanpa tambalan tidak bisa diperbaiki hari ini
+          exit-code: '1'          # gagal bila ada temuan yang sudah punya tambalan
+
+  config:
+    name: config (Dockerfile)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Scan configuration
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.76.2
+          scan-type: config
+          scan-ref: .
+          severity: CRITICAL,HIGH
+          exit-code: '1'
