@@ -1,9 +1,28 @@
+# Riwayat Git dan rahasia: tidak boleh ada di image
 .git
 .gitignore
 .env
 .env.*
+
+# Dependensi dan hasil build dibuat ulang di dalam image
 node_modules
 dist
+
+# Berkas pengujian: tidak dipakai saat produksi
+tests
+coverage
+**/*.spec.js
+**/*.test.js
+
+# Log, editor, OS, dan alat AI
 npm-debug.log*
+.idea
+.vscode
+.DS_Store
+.claude
+CLAUDE.md
+AGENTS.md
+
+# Berkas build itu sendiri
 Dockerfile
 .dockerignore
