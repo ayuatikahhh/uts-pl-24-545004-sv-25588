@@ -77,7 +77,7 @@ jobs:
         run: docker build -t pelacak-frontend:ci .
       - name: Smoke test the container
         run: |
-          docker run -d --name frontend-smoke -p 8080:80 pelacak-frontend:ci
+          docker run -d --name frontend-smoke -p 8080:8080 pelacak-frontend:ci
           curl --fail --retry 10 --retry-delay 2 --retry-all-errors http://localhost:8080/
           curl --fail http://localhost:8080/login
       - name: Show container logs on failure
