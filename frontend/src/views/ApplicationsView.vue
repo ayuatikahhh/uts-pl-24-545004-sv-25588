@@ -222,10 +222,10 @@ onMounted(load)
 
 <template>
   <div class="container">
-    <header class="flex-between" style="margin-bottom: 32px;">
+    <header class="flex-between page-header">
       <div>
         <h1>Daftar Lamaran</h1>
-        <p style="margin-top: 4px;">Pantau status dan tenggat waktu aplikasimu.</p>
+        <p class="mt-4">Pantau status dan tenggat waktu aplikasimu.</p>
       </div>
       <button type="button" class="btn btn-outline" @click="logout">
         <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75"></path></svg>
@@ -241,7 +241,7 @@ onMounted(load)
       </button>
     </div>
 
-    <div v-if="notice" class="error-message" style="margin-top: 16px;">{{ notice }}</div>
+    <div v-if="notice" class="error-message notice">{{ notice }}</div>
 
     <div class="table-container">
       <table>
@@ -251,23 +251,23 @@ onMounted(load)
             <th>Posisi</th>
             <th>Status</th>
             <th>Deadline</th>
-            <th style="text-align: right;">Aksi</th>
+            <th class="text-right">Aksi</th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="loading">
-            <td colspan="5" style="color: var(--text-muted);">Memuat data...</td>
+            <td colspan="5" class="text-muted">Memuat data...</td>
           </tr>
           <tr v-else-if="items.length === 0">
-            <td colspan="5" style="color: var(--text-muted);">Belum ada lamaran.</td>
+            <td colspan="5" class="text-muted">Belum ada lamaran.</td>
           </tr>
           <tr v-for="item in items" :key="item.id">
-            <td data-label="Perusahaan" style="color: var(--text-main);"><strong>{{ item.company }}</strong></td>
-            <td data-label="Posisi" style="color: var(--text-muted);">{{ item.position }}</td>
+            <td data-label="Perusahaan" class="text-main"><strong>{{ item.company }}</strong></td>
+            <td data-label="Posisi" class="text-muted">{{ item.position }}</td>
             <td data-label="Status"><span :class="['badge', item.status]">{{ statusLabel(item.status) }}</span></td>
-            <td data-label="Deadline" style="color: var(--text-muted);">{{ formatDate(item.deadline) }}</td>
-            <td data-label="Aksi" style="text-align: right;">
-              <div class="gap-2" style="justify-content: flex-end;">
+            <td data-label="Deadline" class="text-muted">{{ formatDate(item.deadline) }}</td>
+            <td data-label="Aksi" class="text-right">
+              <div class="gap-2 justify-end">
                 <button class="btn-icon" title="Jadwal wawancara" @click="openSchedule(item)">
                   <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"></path></svg>
                 </button>
@@ -288,7 +288,7 @@ onMounted(load)
   <!-- Modal Form -->
   <div class="modal-overlay" :class="{ active: showModal }">
     <div class="modal-content">
-      <h2 style="margin-bottom: 24px;">Tambah / Ubah Lamaran</h2>
+      <h2 class="mb-24">Tambah / Ubah Lamaran</h2>
       <form @submit.prevent="save">
         <div class="form-group">
           <label>Perusahaan</label>
@@ -326,7 +326,7 @@ onMounted(load)
   <div class="modal-overlay" :class="{ active: showSchedule }">
     <div class="modal-content">
       <h2>Jadwal Wawancara</h2>
-      <p v-if="scheduleApp" style="margin: 4px 0 24px;">{{ scheduleApp.company }} · {{ scheduleApp.position }}</p>
+      <p v-if="scheduleApp" class="schedule-sub">{{ scheduleApp.company }} · {{ scheduleApp.position }}</p>
 
       <div v-if="scheduleLoading" class="schedule-empty">Memuat jadwal...</div>
       <div v-else-if="interviews.length === 0" class="schedule-empty">Belum ada jadwal.</div>
@@ -342,7 +342,7 @@ onMounted(load)
         </li>
       </ul>
 
-      <form v-if="scheduleApp && scheduleApp.status === 'interview'" style="margin-top: 24px;" @submit.prevent="addInterview">
+      <form v-if="scheduleApp && scheduleApp.status === 'interview'" class="mt-24" @submit.prevent="addInterview">
         <div class="form-group">
           <label>Waktu</label>
           <input v-model="scheduleForm.scheduled_at" type="datetime-local" class="form-control" required>
@@ -361,7 +361,7 @@ onMounted(load)
         </div>
       </form>
       <template v-else>
-        <p style="margin-top: 24px;">Ubah status lamaran menjadi Interview untuk menambah jadwal.</p>
+        <p class="mt-24">Ubah status lamaran menjadi Interview untuk menambah jadwal.</p>
         <div v-if="scheduleError" class="error-message">{{ scheduleError }}</div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline" @click="closeSchedule">Tutup</button>
@@ -419,6 +419,18 @@ tr:last-child td { border-bottom: none; }
 .schedule-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .schedule-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius); }
 .schedule-note { display: block; color: var(--text-muted); font-size: 0.85rem; margin-top: 2px; }
+
+/* Gaya yang dulu ditulis inline (CSP tidak mengizinkan atribut style) */
+.page-header { margin-bottom: 32px; }
+.mt-4 { margin-top: 4px; }
+.mt-24 { margin-top: 24px; }
+.mb-24 { margin-bottom: 24px; }
+.text-right { text-align: right; }
+.text-main { color: var(--text-main); }
+.text-muted { color: var(--text-muted); }
+.justify-end { justify-content: flex-end; }
+.error-message.notice { margin-top: 16px; }
+.schedule-sub { margin: 4px 0 24px; }
 
 /* Responsif (tambahan di luar desain): di layar sempit tabel menjadi kartu per lamaran */
 @media (max-width: 640px) {
