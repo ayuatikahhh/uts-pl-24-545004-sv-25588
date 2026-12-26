@@ -40,12 +40,12 @@ async function login() {
 <template>
   <div class="container">
     <div class="card">
-      <div style="text-align: center; margin-bottom: 32px;">
-        <div style="width: 48px; height: 48px; background: var(--primary-light); color: var(--primary); border-radius: var(--radius); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 16px;">
+      <div class="login-header">
+        <div class="login-icon">
           <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"></path></svg>
         </div>
         <h2>Masuk ke Akun</h2>
-        <p style="margin-top: 4px; font-size: 0.95rem;">Lacak progres magangmu di satu tempat.</p>
+        <p class="login-subtitle">Lacak progres magangmu di satu tempat.</p>
       </div>
 
       <form @submit.prevent="login">
@@ -58,7 +58,7 @@ async function login() {
           <input v-model="password" type="password" name="password" class="form-control" placeholder="••••••••" required>
         </div>
 
-        <div v-if="error" class="error-message" style="margin-bottom: 16px; display: block;">
+        <div v-if="error" class="error-message login-error">
           {{ error }}
         </div>
 
@@ -82,5 +82,11 @@ p { color: var(--text-muted); }
 .btn-primary { background-color: var(--primary); color: white; }
 .btn-primary:hover { background-color: var(--primary-hover); }
 .btn:disabled { opacity: 0.7; cursor: not-allowed; }
+
+/* Gaya yang dulu ditulis inline (CSP tidak mengizinkan atribut style) */
+.login-header { text-align: center; margin-bottom: 32px; }
+.login-icon { width: 48px; height: 48px; background: var(--primary-light); color: var(--primary); border-radius: var(--radius); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 16px; }
+.login-subtitle { margin-top: 4px; font-size: 0.95rem; }
+.error-message.login-error { margin-bottom: 16px; display: block; }
 </style>
 
