@@ -321,6 +321,7 @@ Aturan:
 - Container backend berjalan sebagai `www-data` dan frontend sebagai `nginx`, bukan `root`. Versi image dasar dikunci sampai patch.
 - Workflow `.github/workflows/trivy.yml` memindai kedua image dan Dockerfile setiap push dan setiap Senin (hanya CRITICAL dan HIGH yang sudah punya tambalan).
 - Dari laptop hanya frontend dan Grafana yang terbuka, keduanya diikat ke `127.0.0.1`.
+- Nginx mengirim header `Content-Security-Policy`, `X-Frame-Options`, dan `X-Content-Type-Options`, dan tidak meneruskan `X-Powered-By` dari PHP. Header ini diuji dari luar dengan ZAP Baseline Scan.
 
 ## Pemecahan masalah
 
